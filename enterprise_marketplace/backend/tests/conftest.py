@@ -70,3 +70,11 @@ def admin_token(client):
 @pytest.fixture
 def auth_header(admin_token):
     return {"Authorization": f"Bearer {admin_token}"}
+
+
+@pytest.fixture(autouse=True)
+def isolated_upload_dir(tmp_path, monkeypatch):
+    """Write uploaded test files to a temp dir instead of static/uploads."""
+    from app.api.v1.endpoints import upload
+
+    monkeypatch.setattr(upload, "UPLOAD_DIR", str(tmp_path))
