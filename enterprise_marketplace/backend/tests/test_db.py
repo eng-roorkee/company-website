@@ -1,4 +1,4 @@
-from sqlalchemy import inspect, text
+from sqlalchemy import create_engine, inspect, text
 
 from app.db import engine, SessionLocal, Base
 
@@ -19,8 +19,12 @@ class TestDatabaseSession:
         assert result.scalar() == 1
         db.close()
 
-    def test_tables_exist_after_create_all(self, setup_db):
-        inspector = inspect(engine)
+    def test_tables_exist_after_create_all(self):
+        # Use a throwaway in-memory database so the test does not depend on a
+        # database file existing on disk.
+        scratch = create_engine("sqlite://")
+        Base.metadata.create_all(bind=scratch)
+        inspector = inspect(scratch)
         tables = inspector.get_table_names()
         assert "admins" in tables
         assert "products" in tables

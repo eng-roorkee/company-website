@@ -6,3 +6,8 @@ __pycache__/
 test.db
 *.db
 .pytest_cache/
+# Environment files (keep the example)
+.env.*
+!.env.example
+.venv/
+*.egg-info/

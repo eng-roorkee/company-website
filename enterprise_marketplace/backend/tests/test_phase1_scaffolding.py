@@ -14,18 +14,14 @@ class TestPhase1Scaffolding:
     def test_backend_dockerfile_exists(self):
         assert os.path.exists(os.path.join(self.backend_dir, "Dockerfile"))
 
-    def test_backend_dotenv_exists(self):
-        assert os.path.exists(os.path.join(self.backend_dir, ".env"))
-
     def test_backend_app_dir_structure(self):
         app_dir = os.path.join(self.backend_dir, "app")
         assert os.path.isdir(app_dir)
         for sub in ["api", "core", "db", "models", "schemas", "services"]:
             assert os.path.isdir(os.path.join(app_dir, sub)), f"Missing app/{sub}"
 
-    def test_backend_venv_exists(self):
-        venv_python = os.path.join(self.backend_dir, "venv", "bin", "python")
-        assert os.path.exists(venv_python)
+    def test_backend_env_example_exists(self):
+        assert os.path.exists(os.path.join(self.backend_dir, ".env.example"))
 
     def test_backend_gitignore_exists(self):
         assert os.path.exists(os.path.join(self.backend_dir, ".gitignore"))

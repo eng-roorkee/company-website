@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
+from app.core.deps import get_current_admin
 from app.db import get_db
-from app.models import SiteInteraction
+from app.models import Admin, SiteInteraction
 from app.schemas import SiteInteractionCreate, SiteInteractionResponse
 
 router = APIRouter(prefix="/interactions", tags=["Site Interactions"])
@@ -30,6 +31,7 @@ def list_interactions(
     page: str | None = None,
     action: str | None = None,
     db: Session = Depends(get_db),
+    _admin: Admin = Depends(get_current_admin),
 ):
     q = db.query(SiteInteraction)
     if page:
