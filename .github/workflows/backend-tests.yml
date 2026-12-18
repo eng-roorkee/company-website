@@ -1,0 +1,26 @@
+name: Backend tests
+
+on:
+  push:
+    branches: [main]
+    paths: ["enterprise_marketplace/backend/**", ".github/workflows/backend-tests.yml"]
+  pull_request:
+    paths: ["enterprise_marketplace/backend/**", ".github/workflows/backend-tests.yml"]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: enterprise_marketplace/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: enterprise_marketplace/backend/requirements-dev.txt
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Run tests
+        run: pytest -q
