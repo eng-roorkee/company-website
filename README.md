@@ -1,180 +1,116 @@
-# 🥩 Tuliho Meat — Enterprise Marketplace
+# Tuliho Meat Marketplace
 
-> **Farm-fresh premium cuts, delivered to your doorstep.**  
-> A full-stack marketplace for Tuliho Meat — showcasing products, services, and company heritage with an admin dashboard and WhatsApp integration.
+A full-stack web application for Tuliho Meat, a meat retailer in Mafinga, Tanzania. Customers browse products and services and contact the business (including via WhatsApp); an admin manages the catalogue and moderates feedback. The public interface is in Swahili.
 
-![cover](enterprise_marketplace/frontend/src/assets/coverpage.jpg)
+The backend is a FastAPI REST API with JWT-protected admin routes, database migrations, rate limiting, and an automated test suite. The frontend is a React single-page app.
 
-curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash
+## Features
 
----
+- Product and service catalogue with admin create, update, and delete
+- Price history recorded for products
+- Public comments on products, hidden until an admin approves them
+- Contact form and newsletter sign-up; messages are readable by admins only
+- Anonymous page-interaction tracking, shown on the admin dashboard
+- Admin login with JWT access tokens and bcrypt-hashed passwords
+- Image upload restricted to admins, with type, content, and size validation
+- Per-client rate limiting on the API
 
-## ✨ Features
+## Architecture
 
-| Area | Capabilities |
-|------|-------------|
-| **🌐 Public Site** | Product catalog, service listings, about/heritage, contact with WhatsApp click-to-chat |
-| **🛒 Products** | Category filtering, pricing, offer badges, dynamic image gallery with smooth animations |
-| **📝 Comments** | Public feedback on products with admin moderation |
-| **🔐 Admin Dashboard** | JWT-authenticated CRUD for products, comment moderation, interaction analytics |
-| **📊 Analytics** | Page visit tracking, site interaction logging |
-| **📱 Responsive** | Mobile-first design optimized for WhatsApp-driven customer engagement |
-| **🎨 Animations** | Framer Motion page transitions, hover states, auto-rotating image gallery |
-
----
-
-## 🏗 Tech Stack
-
-```
-Frontend          React 19 + Vite 8 + Tailwind CSS 4 + Framer Motion
-Backend           FastAPI (Python) + SQLAlchemy + Pydantic
-Database          SQLite (dev) → PostgreSQL (prod)
-Auth              JWT (python-jose + passlib/bcrypt)
-Infrastructure    Docker + docker-compose, Linux VPS, Let's Encrypt SSL
-Testing           pytest (backend) + Vitest / React Testing Library (frontend)
+```mermaid
+flowchart LR
+    Browser[React SPA<br/>Vite, Tailwind] -->|HTTPS + JWT| API[FastAPI<br/>/api/v1]
+    API --> ORM[SQLAlchemy models<br/>Alembic migrations]
+    ORM --> DB[(SQLite by default)]
+    API --> Files[static/uploads]
 ```
 
----
+The backend follows a layered layout: `api/v1/endpoints` (routing), `core` (config, security, auth dependencies), `models` (database tables), `schemas` (Pydantic request and response models).
 
-## 📁 Project Structure
+## Tech stack
 
-```
-enterprise_marketplace/
-├── backend/                     # FastAPI Python engine
-│   ├── app/
-│   │   ├── api/v1/endpoints/    # Auth, products, services, comments, interactions
-│   │   ├── core/                # Config, security, JWT
-│   │   ├── db/                  # SQLAlchemy session & Alembic migrations
-│   │   ├── models/              # Database table definitions
-│   │   └── schemas/             # Pydantic request/response validation
-│   ├── tests/                   # pytest suite (API, auth, models, schemas)
-│   ├── main.py                  # FastAPI app entry point
-│   ├── Dockerfile               # Backend container
-│   └── requirements.txt         # Pinned Python dependencies
-│
-├── frontend/                    # React + Vite customer interface
-│   ├── src/
-│   │   ├── assets/              # Optimized product & meat imagery
-│   │   ├── components/          # Navbar, Footer, Layout, WhatsApp button
-│   │   ├── pages/               # Home, Products, Services, About, Contact, Admin
-│   │   └── services/            # Axios API client with JWT interceptor
-│   ├── package.json
-│   └── vite.config.js
-│
-├── deployments/
-│   └── docker-compose.yml       # Multi-container orchestration
-└── docs/
-    ├── development.md           # Phase-by-phase build plan
-    └── setup.yaml               # Full project specification
-```
+| Layer | Technology |
+|---|---|
+| Backend | Python, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, python-jose, passlib/bcrypt, slowapi |
+| Frontend | React 19, Vite, Tailwind CSS 4, Framer Motion, Axios |
+| Database | SQLite by default; set `DATABASE_URL` to use another database (install its driver) |
+| Testing | pytest (backend), Vitest (frontend) |
+| Tooling | Docker, GitHub Actions |
 
----
-
-## 🚀 Quick Start
+## Getting started
 
 ### Backend
 
 ```bash
 cd enterprise_marketplace/backend
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env          # then set SECRET_KEY
 alembic upgrade head
-uvicorn main:app --reload          # → http://localhost:8000
+uvicorn main:app --reload     # http://localhost:8000/docs
 ```
+
+Generate a secret key with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+
+### Create the first admin (development only)
+
+Set `ALLOW_SEED=true` in `.env`, restart the server, and call `POST /api/v1/auth/seed`. It creates the user `admin` with the fixed password `admin123`. Change that password straight away and set `ALLOW_SEED=false` again; never enable seeding on a public deployment.
 
 ### Frontend
 
 ```bash
 cd enterprise_marketplace/frontend
 npm install
-npm run dev                        # → http://localhost:5173
+npm run dev                   # http://localhost:5173
 ```
 
-### Docker (full stack)
+### Docker (development)
 
 ```bash
+cp enterprise_marketplace/backend/.env.example enterprise_marketplace/backend/.env
 cd enterprise_marketplace
 docker compose -f deployments/docker-compose.yml up --build
 ```
 
----
+## API overview
 
-## 📜 Available Scripts
+Interactive documentation is served at `/docs`. All paths are under `/api/v1`.
 
-### Frontend
+| Resource | Public | Admin only |
+|---|---|---|
+| `auth` | `POST /auth/login` | |
+| `products` | `GET /products`, `GET /products/{id}` | `POST`, `PUT`, `DELETE` |
+| `services` | `GET /services`, `GET /services/{id}` | `POST`, `PUT`, `DELETE` |
+| `comments` | `GET /comments`, `POST /comments` | `PUT /comments/{id}/approve`, `DELETE /comments/{id}` |
+| `contact` | `POST /contact` | `GET /contact` |
+| `newsletter` | `POST /newsletter` | |
+| `interactions` | `POST /interactions` | `GET /interactions` |
+| `price-history` | | `GET /price-history`, `GET /price-history/{product_id}` |
+| `upload` | | `POST /upload` |
 
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Start Vite dev server |
-| `npm run build` | Production build |
-| `npm run preview` | Preview production build |
-| `npm run lint` | ESLint check |
-| `npm test` | Run Vitest test suite |
-
-### Backend
-
-| Command | Description |
-|---------|-------------|
-| `uvicorn main:app --reload` | Dev server with hot reload |
-| `pytest` | Run all backend tests |
-| `alembic upgrade head` | Apply database migrations |
-| `alembic revision --autogenerate -m "msg"` | Create new migration |
-
----
-
-## 🧪 Testing
+## Testing
 
 ```bash
-# Backend (pytest)
-cd enterprise_marketplace/backend && pytest -v
-
-# Frontend (Vitest)
-cd enterprise_marketplace/frontend && npm test
+cd enterprise_marketplace/backend
+pytest -q                     # 115 tests
 ```
 
-- **Backend**: API endpoint tests, auth flows, model validation, schema serialization
-- **Frontend**: Component rendering, page smoke tests, API client mocking
+The backend suite covers the API endpoints, authentication, models, schemas, configuration, and migrations. It runs in CI on every push and pull request that touches the backend.
 
----
+The frontend has a Vitest suite (`npm test`) that is currently out of date: it predates the Swahili interface and the cart context, so several component tests fail. Updating it is the next planned task.
 
-## 🧭 API Endpoints
+## Security notes
 
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/api/v1/auth/login` | Admin login (returns JWT) |
-| GET | `/api/v1/products` | List all products |
-| POST | `/api/v1/products` | Create product *(admin)* |
-| PUT | `/api/v1/products/{id}` | Update product *(admin)* |
-| DELETE | `/api/v1/products/{id}` | Delete product *(admin)* |
-| GET | `/api/v1/services` | List all services |
-| POST | `/api/v1/services` | Create service *(admin)* |
-| GET | `/api/v1/comments` | List approved comments |
-| POST | `/api/v1/comments` | Submit a comment (public) |
-| PUT | `/api/v1/comments/{id}/approve` | Approve comment *(admin)* |
-| POST | `/api/v1/interactions` | Log page visit |
+- `.env` is not committed; use `.env.example` as a template.
+- Admin-only routes require a valid JWT; tokens expire after `ACCESS_TOKEN_EXPIRE_MINUTES` (30 by default).
+- Replace the default `SECRET_KEY` before any real deployment.
 
-Interactive docs at `http://localhost:8000/docs` (Swagger UI).
+## Roadmap
 
----
+- Repair the frontend test suite and add it to CI
+- Add a PostgreSQL service and driver to the Docker setup
+- Replace the fixed seed password with one supplied through the environment
 
-## 🖼 Image Optimization
+## License
 
-All site images are optimized via **sharp**:
-- **coverpage.jpg**: 7952px → 1920px, 11 MB → 534 KB
-- **Product images**: Recompressed at JPEG quality 80 with progressive encoding  
-- **Lazy loading** with skeleton placeholders during fetch
-
----
-
-## 📞 Contact
-
-- **WhatsApp**: [+255 672 203 073](https://wa.me/255672203073)
-- **Phone**: +255 672 203 073 · +255 754 245 863
-- **Location**: Mafinga, Mkabala na Stand Kuu
-- **Hours**: Mon–Sat, 8:00 AM – 6:00 PM
-
----
-
-## 📄 License
-
-Proprietary — Tuliho Meat © 2026. All rights reserved.
+See [LICENSE](LICENSE).
